@@ -7,7 +7,7 @@ import plotly.express as px
 import streamlit as st
 
 from database import TABLES, load_table, save_table
-from scraper import clean_dakar, clean_gaaraas, scrape_dakar_auto, scrape_gaaraas
+from scraper import browser_status, clean_dakar, clean_gaaraas, scrape_dakar_auto, scrape_gaaraas
 
 # ------------------------------------------------------------------
 # Paramètres à modifier
@@ -273,6 +273,9 @@ def page_scrape():
                           index=1)
     minutes = max(1, round(nb_pages * 4 / 60))
     st.caption(f"Durée estimée : environ {minutes} min. Pour tester, commence avec 2 ou 3 pages.")
+    with st.expander("Diagnostic du navigateur"):
+        st.caption("Sur le serveur, chromium et chromedriver doivent afficher un chemin (par exemple /usr/bin/chromium).")
+        st.json(browser_status())
 
     if st.button("Lancer le scraping", type="primary"):
         progress = st.progress(0.0, text="Démarrage du navigateur...")

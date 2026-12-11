@@ -1,7 +1,9 @@
 """Scraping (Selenium uniquement) et nettoyage des deux sources.
 Les sélecteurs et le nettoyage sont ceux du notebook."""
+import os
 import re
 import shutil
+import sys
 
 import pandas as pd
 from selenium import webdriver
@@ -25,6 +27,24 @@ TWO_WORDS_BRANDS = ['Land Rover', 'Range Rover', 'Alfa Romeo', 'Aston Martin']
 # ------------------------------------------------------------------
 # Navigateur
 # ------------------------------------------------------------------
+def find_browser():
+    """Cherche Chromium et son pilote (serveur Linux, installés par packages.txt)."""
+    chromium = shutil.which("chromium") or shutil.which("chromium-browser")
+    chromedriver = shutil.which("chromedriver")
+    if not chromedriver:
+        for path in ["/usr/lib/chromium/chromedriver", "/usr/lib/chromium-browser/chromedriver"]:
+            if os.path.exists(path):
+                chromedriver = path
+    return chromium, chromedriver
+
+
+def browser_status():
+    """Informations affichées dans la page Scraper pour comprendre un problème de navigateur."""
+    chromium, chromedriver = find_browser()
+    return {"systeme": sys.platform, "chromium": chromium, "chromedriver": chromedriver,
+            "google_chrome": shutil.which("google-chrome")}
+
+
 def get_driver():
     """Chrome sans fenêtre (nécessaire sur un serveur comme Streamlit Cloud)."""
     options = Options()
@@ -32,11 +52,15 @@ def get_driver():
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")   # grande fenêtre : tous les éléments restent visibles
-    chromium = shutil.which("chromium") or shutil.which("chromium-browser")
-    chromedriver = shutil.which("chromedriver")
+    chromium, chromedriver = find_browser()
     if chromium and chromedriver:                      # serveur Linux (packages.txt)
         options.binary_location = chromium
         return webdriver.Chrome(service=Service(chromedriver), options=options)
+    if sys.platform.startswith("linux") and not shutil.which("google-chrome"):
+        raise RuntimeError(
+            f"Chromium est introuvable sur ce serveur (chromium : {chromium}, chromedriver : {chromedriver}). "
+            "Vérifie que le fichier packages.txt est à la racine du dépôt GitHub avec les lignes "
+            "'chromium' et 'chromium-driver', puis redémarre ou redéploie l'application.")
     return webdriver.Chrome(options=options)           # ordinateur local avec Chrome
 
 
